@@ -2,329 +2,387 @@ const NAV_BAR = document.getElementById('navBar');
 const NAV_LIST = document.getElementById('navList');
 const HERO_HEADER = document.getElementById('heroHeader');
 const HAMBURGER_BTN = document.getElementById('hamburgerBtn');
-const NAV_LINKS = Array.from( document.querySelectorAll('.nav__list-link'));
-const SERVICE_BOXES = document.querySelectorAll('.service-card__box');
+const NAV_LINKS = Array.from(document.querySelectorAll('.nav__list-link'));
 const ACTIVE_LINK_CLASS = 'active';
 const BREAKPOINT = 576;
 
-let currentServiceBG = null;
 let currentActiveLink = document.querySelector('.nav__list-link.active');
 
-// Remove the active state once the breakpoint is reached
-const resetActiveState = ()=>{
+// Reset mobile nav state
+const resetActiveState = () => {
   NAV_LIST.classList.remove('nav--active');
-  Object.assign(NAV_LIST.style, {
-    height: null
-  });
-  Object.assign(document.body.style, {
-    overflowY: null
-  });
-}
+  Object.assign(NAV_LIST.style, { height: null });
+  Object.assign(document.body.style, { overflowY: null });
+};
 
-//Add padding to the header to make it visible because navbar has a fixed position.
+// Keep hero header padded below fixed navbar
 const addPaddingToHeroHeaderFn = () => {
-  const NAV_BAR_HEIGHT = NAV_BAR.getBoundingClientRect().height;
-  const HEIGHT_IN_REM = NAV_BAR_HEIGHT / 10;
+  if (!NAV_BAR || !HERO_HEADER) return;
+  if (NAV_LIST.classList.contains('nav--active')) return;
+  const navBarHeight = NAV_BAR.getBoundingClientRect().height;
+  HERO_HEADER.style.paddingTop = (navBarHeight / 10) + 'rem';
+};
 
-  // If hamburger button is active, do not add padding
-  if (NAV_LIST.classList.contains('nav--active')) {
-    return;
-  }
-  Object.assign(HERO_HEADER.style, {
-    paddingTop: HEIGHT_IN_REM + 'rem'
-  });
-}
 addPaddingToHeroHeaderFn();
-window.addEventListener('resize', ()=>{
+window.addEventListener('resize', () => {
   addPaddingToHeroHeaderFn();
-
-  // When the navbar is active and the window is being resized, remove the active state once the breakpoint is reached
-  if(window.innerWidth >= BREAKPOINT){
+  if (window.innerWidth >= BREAKPOINT) {
     addPaddingToHeroHeaderFn();
     resetActiveState();
   }
 });
 
-// As the user scrolls, the active link should change based on the section currently displayed on the screen.
-window.addEventListener('scroll', ()=>{
-  const sections = document.querySelectorAll('#heroHeader, #services, #works, #contact');
+// Highlight active nav link while scrolling
+window.addEventListener('scroll', () => {
+  const sections = document.querySelectorAll('#heroHeader, #services, #experience, #works, #contact');
+  const navBarHeight = NAV_BAR ? NAV_BAR.getBoundingClientRect().height : 0;
 
-  // Loop through sections and check if they are visible
   sections.forEach((section) => {
     const sectionTop = section.offsetTop;
-    const NAV_BAR_HEIGHT = NAV_BAR.getBoundingClientRect().height;
-    if (window.scrollY >= sectionTop - NAV_BAR_HEIGHT) {
-      const ID = section.getAttribute('id');
-      const LINK = NAV_LINKS.filter(link => {
-        return link.href.includes('#'+ID);
-      })[0];
-      console.log(LINK);
-      currentActiveLink.classList.remove(ACTIVE_LINK_CLASS);
-      LINK.classList.add(ACTIVE_LINK_CLASS);
-      currentActiveLink = LINK;
+    if (window.scrollY >= sectionTop - navBarHeight - 20) {
+      const id = section.getAttribute('id');
+      const link = NAV_LINKS.find((el) => el.getAttribute('href') === `#${id}`);
+      if (link && link !== currentActiveLink) {
+        if (currentActiveLink) currentActiveLink.classList.remove(ACTIVE_LINK_CLASS);
+        link.classList.add(ACTIVE_LINK_CLASS);
+        currentActiveLink = link;
+      }
     }
   });
 });
 
-// Shows & hide navbar on smaller screen
-HAMBURGER_BTN.addEventListener('click', ()=>{
-  NAV_LIST.classList.toggle('nav--active');
-  if (NAV_LIST.classList.contains('nav--active')) {
-    Object.assign(document.body.style, {
-      overflowY: 'hidden'
-    });
-    Object.assign(NAV_LIST.style, {
-      height: '100vh'
-    });
-    return;
-  }
-  Object.assign(NAV_LIST.style, {
-    height: 0
+// Mobile menu toggle
+if (HAMBURGER_BTN) {
+  HAMBURGER_BTN.addEventListener('click', () => {
+    NAV_LIST.classList.toggle('nav--active');
+    if (NAV_LIST.classList.contains('nav--active')) {
+      Object.assign(document.body.style, { overflowY: 'hidden' });
+      Object.assign(NAV_LIST.style, { height: '100vh' });
+      return;
+    }
+    Object.assign(document.body.style, { overflowY: null });
+    Object.assign(NAV_LIST.style, { height: 0 });
   });
-  Object.assign(document.body.style, {
-    overflowY: null
-  });
-});
+}
 
-// When navbar link is clicked, reset the active state
-NAV_LINKS.forEach(link => {
-  link.addEventListener('click', ()=>{
+NAV_LINKS.forEach((link) => {
+  link.addEventListener('click', () => {
     resetActiveState();
     link.blur();
-  })
-})
-
-// Handles the hover animation on services section
-SERVICE_BOXES.forEach(service => {
-  const moveBG = (x, y) => {
-    Object.assign(currentServiceBG.style, {
-      left: x + 'px',
-      top: y + 'px',
-    })
-  }
-  service.addEventListener('mouseenter', (e) => {
-    if (currentServiceBG === null) {
-      currentServiceBG = service.querySelector('.service-card__bg');
-    }
-    moveBG(e.clientX, e.clientY);
-  });
-  service.addEventListener('mousemove', (e) => {
-    const LEFT = e.clientX - service.getBoundingClientRect().left;
-    const TOP = e.clientY - service.getBoundingClientRect().top;
-    moveBG(LEFT, TOP);
-  });
-  service.addEventListener('mouseleave', () => {
-    const IMG_POS = service.querySelector('.service-card__illustration')
-    const LEFT = IMG_POS.offsetLeft + currentServiceBG.getBoundingClientRect().width;
-    const TOP = IMG_POS.offsetTop + currentServiceBG.getBoundingClientRect().height;
-
-    moveBG(LEFT, TOP);
-    currentServiceBG = null;
   });
 });
 
-// Handles smooth scrolling
-new SweetScroll({
-  trigger: '.nav__list-link',
-  easing: 'easeOutQuint',
-  offset: NAV_BAR.getBoundingClientRect().height - 80
-});
+// Smooth scrolling
+if (typeof SweetScroll !== 'undefined') {
+  new SweetScroll({
+    trigger: '.nav__list-link, .hero__cta[href^="#"]',
+    easing: 'easeOutQuint',
+    offset: (NAV_BAR ? NAV_BAR.getBoundingClientRect().height : 0) - 20
+  });
+}
 
 // ==================
-// Auto-load GitHub Repositories into Works
+// Curated Featured Projects + On-Demand GitHub Repos
 // ==================
-(function autoLoadGitHubRepos(){
+(function initProjects() {
   const worksList = document.getElementById('worksList');
-  if(!worksList){ return; }
+  const moreWorksList = document.getElementById('moreWorksList');
+  const filterBtns = Array.from(document.querySelectorAll('.works-filter'));
+  const toggleMoreBtn = document.getElementById('toggleMoreRepos');
+  if (!worksList) return;
 
-  const GITHUB_USERNAME = 'apatelpiyush'; // change if needed
-  const MAX_REPOS = 6;
-  const PLACEHOLDER_IMG = 'assets/works/sample3.png';
+  const GITHUB_USERNAME = 'apatelpiyush';
 
-  const createBadge = (text) => {
-    const badge = document.createElement('span');
-    badge.className = 'work__badge';
-    badge.textContent = text;
-    return badge;
-  }
+  const FEATURED_PROJECTS = [
+    {
+      repo: 'Audio-Muxora--Audio_Without_Boundaries',
+      title: 'Audio-Muxora',
+      category: 'systems',
+      categoryLabel: 'Systems & C++',
+      description: 'Dependency-free real-time multi-output audio engine routing system audio across Bluetooth, USB DAC, wired, and HDMI devices with 0–1000 ms click-free delay sync.',
+      tags: ['C++20', 'PipeWire', 'WASAPI', 'CMake'],
+      github: 'https://github.com/apatelpiyush/Audio-Muxora--Audio_Without_Boundaries',
+      live: 'https://github.com/apatelpiyush/Audio-Muxora--Audio_Without_Boundaries/releases/latest',
+      liveLabel: 'Release',
+      logo: 'https://raw.githubusercontent.com/apatelpiyush/Audio-Muxora--Audio_Without_Boundaries/main/assets/logo.png',
+      icon: 'AUDIO'
+    },
+    {
+      repo: 'Carpooling-Coordination-with-Route-Optimization',
+      title: 'CarpoolConnect',
+      category: 'backend',
+      categoryLabel: 'Backend & DB',
+      description: 'Full-stack ride-matching platform using PostgreSQL, PL/pgSQL, and pgvector similarity search for nearby route matching, detour-bounded pickups, and seat bookings.',
+      tags: ['Python', 'Flask', 'PostgreSQL', 'pgvector'],
+      github: 'https://github.com/apatelpiyush/Carpooling-Coordination-with-Route-Optimization',
+      logo: null,
+      icon: 'ROUTE'
+    },
+    {
+      repo: 'Publish-Subscribe-Notification-Service',
+      title: 'Secure Pub-Sub Service',
+      category: 'backend',
+      categoryLabel: 'Backend & DB',
+      description: 'Broker-based publish–subscribe messaging system over raw TCP sockets secured with SSL/TLS encryption, concurrent client handling, and topic-based routing.',
+      tags: ['Python', 'TCP Sockets', 'SSL/TLS'],
+      github: 'https://github.com/apatelpiyush/Publish-Subscribe-Notification-Service',
+      logo: null,
+      icon: 'PUB/SUB'
+    },
+    {
+      repo: 'FileKit-Explorer',
+      title: 'FileKit Explorer',
+      category: 'tools',
+      categoryLabel: 'Tools & Security',
+      description: 'Open-source Python package published on PyPI for PDF merging, compression, and file conversion with CLI and Windows Explorer / Linux Nautilus context menus.',
+      tags: ['Python', 'PyPI', 'CLI', 'Linux/Windows'],
+      github: 'https://github.com/apatelpiyush/FileKit-Explorer',
+      live: 'https://pypi.org/project/filekit-explorer/',
+      liveLabel: 'PyPI',
+      logo: null,
+      icon: 'CLI'
+    },
+    {
+      repo: 'OurQR--Clicks_Into_Codes',
+      title: 'OurQR',
+      category: 'tools',
+      categoryLabel: 'Tools & Security',
+      description: '100% offline QR code generator for Desktop & Android supporting 7 modes (UPI, URL, WhatsApp, etc.) with hardened input validation and zero network permissions.',
+      tags: ['Python', 'Offline', 'Security', 'Tests'],
+      github: 'https://github.com/apatelpiyush/OurQR--Clicks_Into_Codes',
+      live: 'https://github.com/apatelpiyush/OurQR--Clicks_Into_Codes/releases/latest',
+      liveLabel: 'Release',
+      logo: 'https://raw.githubusercontent.com/apatelpiyush/OurQR--Clicks_Into_Codes/main/static/our_qr_logo.png',
+      icon: 'QR'
+    },
+    {
+      repo: 'RainAlert--Your_Rain_Radar',
+      title: 'RainAlert',
+      category: 'systems',
+      categoryLabel: 'Systems & C++',
+      description: 'Offline ESP32-WROOM-32 rain sensor and Android Bluetooth alarm system using hysteresis filtering and a 30-day event history with zero Wi-Fi or cloud dependency.',
+      tags: ['C++', 'ESP32', 'Bluetooth', 'IoT'],
+      github: 'https://github.com/apatelpiyush/RainAlert--Your_Rain_Radar',
+      live: 'https://github.com/apatelpiyush/RainAlert--Your_Rain_Radar/releases/latest',
+      liveLabel: 'Release',
+      logo: null,
+      icon: 'ESP32'
+    }
+  ];
 
-  const createWorkCard = (repo) => {
+  const FEATURED_NAMES = new Set(FEATURED_PROJECTS.map((p) => p.repo));
+  const EXCLUDE_NAMES = new Set([
+    'apatelpiyush',
+    'portfolio',
+    'OS-Jackfruit',
+    'SyncorX--Your-people.Your-chaos.Your-screen.'
+  ]);
+
+  const makeFallbackVisual = (label) => {
+    const span = document.createElement('span');
+    span.className = 'work__monogram';
+    span.textContent = label || 'CODE';
+    return span;
+  };
+
+  const buildFeaturedCard = (project) => {
     const article = document.createElement('article');
     article.className = 'work';
 
-    const link = document.createElement('a');
-    link.className = 'work__box';
-    link.href = repo.html_url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.setAttribute('aria-label', `Open GitHub repository ${repo.name}`);
+    const box = document.createElement('div');
+    box.className = 'work__box';
 
-    const imgBox = document.createElement('span');
+    const imgBox = document.createElement('div');
     imgBox.className = 'work__img-box';
-    const img = document.createElement('img');
-    img.src = PLACEHOLDER_IMG;
-    img.alt = 'Project preview image';
-    imgBox.appendChild(img);
+
+    const tag = document.createElement('span');
+    tag.className = 'work__cat-pill';
+    tag.textContent = project.categoryLabel;
+    imgBox.appendChild(tag);
+
+    if (project.logo) {
+      const img = document.createElement('img');
+      img.src = project.logo;
+      img.alt = `${project.title} logo`;
+      img.loading = 'lazy';
+      img.addEventListener('error', () => {
+        img.remove();
+        imgBox.appendChild(makeFallbackVisual(project.icon));
+      });
+      imgBox.appendChild(img);
+    } else {
+      imgBox.appendChild(makeFallbackVisual(project.icon));
+    }
+
+    const body = document.createElement('div');
+    body.className = 'work__body';
 
     const title = document.createElement('h3');
     title.className = 'work__title';
-    title.textContent = repo.name.replace(/[-_]/g, ' ');
+    title.textContent = project.title;
 
-    const badges = document.createElement('span');
+    const desc = document.createElement('p');
+    desc.className = 'work__desc';
+    desc.textContent = project.description;
+
+    const badges = document.createElement('div');
     badges.className = 'work__badges';
-    if(repo.language){
-      badges.appendChild(createBadge(repo.language));
+    project.tags.forEach((t) => {
+      const b = document.createElement('span');
+      b.className = 'work__badge';
+      b.textContent = t;
+      badges.appendChild(b);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'work__actions';
+
+    const ghLink = document.createElement('a');
+    ghLink.className = 'work__action work__action--primary';
+    ghLink.href = project.github;
+    ghLink.target = '_blank';
+    ghLink.rel = 'noopener noreferrer';
+    ghLink.textContent = 'GitHub ↗';
+    actions.appendChild(ghLink);
+
+    if (project.live) {
+      const liveLink = document.createElement('a');
+      liveLink.className = 'work__action';
+      liveLink.href = project.live;
+      liveLink.target = '_blank';
+      liveLink.rel = 'noopener noreferrer';
+      liveLink.textContent = `${project.liveLabel || 'Live'} ↗`;
+      actions.appendChild(liveLink);
     }
 
-    link.appendChild(imgBox);
-    link.appendChild(title);
-    link.appendChild(badges);
+    body.appendChild(title);
+    body.appendChild(desc);
+    body.appendChild(badges);
+    body.appendChild(actions);
 
-    article.appendChild(link);
+    box.appendChild(imgBox);
+    box.appendChild(body);
+    article.appendChild(box);
     return article;
-  }
+  };
 
-  const setLoading = (isLoading, message = 'Loading repositories...') => {
-    if(isLoading){
-      worksList.innerHTML = `<p class="work__loading">${message}</p>`;
-    }else{
-      const el = worksList.querySelector('.work__loading');
-      if(el){ el.remove(); }
-    }
-  }
+  const renderFeatured = (filter = 'all') => {
+    worksList.innerHTML = '';
+    const items = filter === 'all'
+      ? FEATURED_PROJECTS
+      : FEATURED_PROJECTS.filter((p) => p.category === filter);
+    items.forEach((p) => worksList.appendChild(buildFeaturedCard(p)));
+  };
 
-  const showError = (message) => {
-    worksList.innerHTML = `<p class="work__error">${message}</p>`;
-  }
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderFeatured(btn.dataset.filter || 'all');
+    });
+  });
 
-  const fetchRepos = async () => {
-    try{
-      setLoading(true);
-      const res = await fetch(`https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=50&sort=updated`, { headers: { 'Accept': 'application/vnd.github+json' } });
-      if(!res.ok){ throw new Error(`Failed to fetch repos (${res.status})`); }
-      const repos = await res.json();
+  renderFeatured('all');
 
-      const FEATURED = [
-        "Audio-Muxora--Audio_Without_Boundaries",
-        "Carpooling-Coordination-with-Route-Optimization",
-        "Publish-Subscribe-Notification-Service",
-        "FileKit-Explorer",
-        "OurQR--Clicks_Into_Codes",
-        "RainAlert--Your_Rain_Radar"
-      ];
-      const EXCLUDE = new Set(["apatelpiyush", "portfolio"]);
-      const filtered = repos
-        .filter(r => !r.fork && !r.archived && r.size > 0 && !EXCLUDE.has(r.name))
-        .sort((a, b) => {
-          const ai = FEATURED.indexOf(a.name);
-          const bi = FEATURED.indexOf(b.name);
-          if (ai !== -1 || bi !== -1) {
-            return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-          }
-          return new Date(b.pushed_at) - new Date(a.pushed_at);
-        })
-        .slice(0, MAX_REPOS);
+  // Lazy-load remaining public non-fork repos only when user clicks button
+  let extraLoaded = false;
+  if (toggleMoreBtn && moreWorksList) {
+    toggleMoreBtn.addEventListener('click', async () => {
+      const expanded = toggleMoreBtn.getAttribute('aria-expanded') === 'true';
+      const labelEl = toggleMoreBtn.querySelector('.hero__cta-text');
+      const iconEl = toggleMoreBtn.querySelector('.hero__cta-icon');
 
-      setLoading(false);
-      worksList.innerHTML = '';
-      if(filtered.length === 0){
-        showError('No repositories to display.');
+      if (expanded) {
+        moreWorksList.hidden = true;
+        toggleMoreBtn.setAttribute('aria-expanded', 'false');
+        if (labelEl) labelEl.textContent = 'Load More from GitHub';
+        if (iconEl) iconEl.textContent = '+';
         return;
       }
-      filtered.forEach(repo => worksList.appendChild(createWorkCard(repo)));
-    }catch(err){
-      console.error('Error loading GitHub repos:', err);
-      showError('Unable to load GitHub repositories right now. Please try again later.');
-    }
+
+      moreWorksList.hidden = false;
+      toggleMoreBtn.setAttribute('aria-expanded', 'true');
+      if (labelEl) labelEl.textContent = 'Hide Extra Repos';
+      if (iconEl) iconEl.textContent = '−';
+
+      if (extraLoaded) return;
+      moreWorksList.innerHTML = '<p class="work__loading">Loading repositories from GitHub...</p>';
+
+      try {
+        const res = await fetch(
+          `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=50&sort=updated`,
+          { headers: { Accept: 'application/vnd.github+json' } }
+        );
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        const repos = await res.json();
+
+        const extras = repos.filter(
+          (r) =>
+            !r.fork &&
+            !r.archived &&
+            r.size > 0 &&
+            !FEATURED_NAMES.has(r.name) &&
+            !EXCLUDE_NAMES.has(r.name) &&
+            !/^(L\d+_|42_)/.test(r.name)
+        );
+
+        moreWorksList.innerHTML = '';
+        if (extras.length === 0) {
+          moreWorksList.innerHTML = '<p class="work__error">All public projects are shown above.</p>';
+          return;
+        }
+
+        extras.forEach((repo) => {
+          const card = document.createElement('article');
+          card.className = 'work';
+
+          const box = document.createElement('div');
+          box.className = 'work__box work__box--compact';
+
+          const body = document.createElement('div');
+          body.className = 'work__body';
+
+          const title = document.createElement('h3');
+          title.className = 'work__title';
+          title.textContent = repo.name.replace(/[-_]+/g, ' ').trim();
+
+          const desc = document.createElement('p');
+          desc.className = 'work__desc';
+          desc.textContent = repo.description || 'Public GitHub repository.';
+
+          const badges = document.createElement('div');
+          badges.className = 'work__badges';
+          if (repo.language) {
+            const lang = document.createElement('span');
+            lang.className = 'work__badge';
+            lang.textContent = repo.language;
+            badges.appendChild(lang);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'work__actions';
+          const gh = document.createElement('a');
+          gh.className = 'work__action work__action--primary';
+          gh.href = repo.html_url;
+          gh.target = '_blank';
+          gh.rel = 'noopener noreferrer';
+          gh.textContent = 'GitHub ↗';
+          actions.appendChild(gh);
+
+          body.appendChild(title);
+          body.appendChild(desc);
+          body.appendChild(badges);
+          body.appendChild(actions);
+          box.appendChild(body);
+          card.appendChild(box);
+          moreWorksList.appendChild(card);
+        });
+
+        extraLoaded = true;
+      } catch (err) {
+        moreWorksList.innerHTML =
+          '<p class="work__error">Could not fetch extra repositories right now (GitHub rate limit). Click &ldquo;All Repositories on GitHub&rdquo; to browse them directly.</p>';
+      }
+    });
   }
-
-  fetchRepos();
-})();
-
-// ==================
-// Handle Age & DOB display
-// ==================
-(function updateAgeFromDOB(){
-  const aboutItems = Array.from(document.querySelectorAll('.about__item'));
-  if(aboutItems.length === 0){ return; }
-
-  const getItemByLabel = (labelText) => aboutItems.find(item => {
-    const label = item.querySelector('.about__label');
-    return label && label.textContent.trim().toLowerCase() === labelText.toLowerCase();
-  });
-
-  const ageItem = getItemByLabel('Age');
-  const dobItem = getItemByLabel('DOB');
-  if(!ageItem || !dobItem){ return; }
-
-  const ageValueEl = ageItem.querySelector('.about__value');
-  const dobValueEl = dobItem.querySelector('.about__value');
-  if(!ageValueEl || !dobValueEl){ return; }
-
-  const dobText = dobValueEl.textContent.trim();
-  if(!dobText){ dobItem.remove(); return; }
-
-  const parseDOB = (text) => {
-    const parts = text.split(/[-/]/).map(part => parseInt(part, 10));
-    if(parts.length !== 3 || parts.some(isNaN)){ return null; }
-    const [day, month, year] = parts;
-    const date = new Date(year, month - 1, day);
-    return isNaN(date.getTime()) ? null : date;
-  };
-
-  const getAgeDetails = (birthDate) => {
-    const today = new Date();
-    let years = today.getFullYear() - birthDate.getFullYear();
-    const hasHadBirthday =
-      today.getMonth() > birthDate.getMonth() ||
-      (today.getMonth() === birthDate.getMonth() && today.getDate() >= birthDate.getDate());
-    if(!hasHadBirthday){
-      years -= 1;
-    }
-    const isBirthday = today.getMonth() === birthDate.getMonth() && today.getDate() === birthDate.getDate();
-    return { years, isBirthday };
-  };
-
-  const birthDate = parseDOB(dobText);
-  if(!birthDate){
-    console.warn('Unable to parse DOB, removing DOB entry without updating age.');
-    dobItem.remove();
-    return;
-  }
-
-  console.info('Recorded DOB for age updates:', dobText);
-  const { years, isBirthday } = getAgeDetails(birthDate);
-  ageValueEl.textContent = years.toString();
-  if(isBirthday){
-    ageValueEl.setAttribute('data-celebrate-birthday', 'true');
-  }
-
-  dobItem.remove();
-})();
-
-// ==================
-// Anti-download deterrents for About photo
-// ==================
-(function protectPhoto(){
-  const photoCard = document.querySelector('.about__photo-card');
-  const photo = document.querySelector('.about__photo');
-  if(!photoCard || !photo) return;
-
-  // Disable context menu
-  photoCard.addEventListener('contextmenu', (e) => e.preventDefault());
-  photo.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  // Prevent drag
-  photo.addEventListener('dragstart', (e) => e.preventDefault());
-
-  // Add invisible overlay to make saving harder
-  const overlay = document.createElement('div');
-  Object.assign(overlay.style, {
-    position: 'absolute',
-    inset: '0',
-    pointerEvents: 'none'
-  });
-  // Only append if the card is positioned relative
-  photoCard.style.position = 'relative';
-  photoCard.appendChild(overlay);
 })();
