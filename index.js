@@ -204,9 +204,25 @@ new SweetScroll({
       if(!res.ok){ throw new Error(`Failed to fetch repos (${res.status})`); }
       const repos = await res.json();
 
+      const FEATURED = [
+        "Audio-Muxora--Audio_Without_Boundaries",
+        "Carpooling-Coordination-with-Route-Optimization",
+        "Publish-Subscribe-Notification-Service",
+        "FileKit-Explorer",
+        "OurQR--Clicks_Into_Codes",
+        "RainAlert--Your_Rain_Radar"
+      ];
+      const EXCLUDE = new Set(["apatelpiyush", "portfolio"]);
       const filtered = repos
-        .filter(r => !r.fork && !r.archived)
-        .sort((a,b) => (b.stargazers_count - a.stargazers_count) || (new Date(b.pushed_at) - new Date(a.pushed_at)))
+        .filter(r => !r.fork && !r.archived && r.size > 0 && !EXCLUDE.has(r.name))
+        .sort((a, b) => {
+          const ai = FEATURED.indexOf(a.name);
+          const bi = FEATURED.indexOf(b.name);
+          if (ai !== -1 || bi !== -1) {
+            return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+          }
+          return new Date(b.pushed_at) - new Date(a.pushed_at);
+        })
         .slice(0, MAX_REPOS);
 
       setLoading(false);
